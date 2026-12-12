@@ -1,0 +1,31 @@
+chorus/swarm.go
+  s_3a966480062f0a::t_f42340522b5402 60-63,382,388-393,399-407
+chorus/terminal.go
+  s_3a966480062f0a::t_4c81ee1f4b13ca 20-22,35-37,71-73,78-83
+cmd/chorus/daemon.go
+  s_3a966480062f0a::t_a41d943afa1e5a 50-52,355-359,373-374,378
+cmd/chorus/stdio.go
+  s_3a966480062f0a::t_e2596b0531768d 167
+cmd/chorus/terminal_claim.go
+  s_3a966480062f0a::t_96002a781c893b 17-18,27-28,30-35
+cmd/chorus/terminal_claim_test.go
+  s_3a966480062f0a::t_25d8038296851f 42
+cmd/chorus/watch_client.go
+  s_3a966480062f0a::t_51e45c66bcba7d 46,53,88
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8-2612112101.123",
+  "base_commit_sha": "69b30b7cd97ba1baf9b868b8b83fd6668215a176",
+  "prompts": {},
+  "sessions": {
+    "s_3a966480062f0a": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "6dda6ae3-5b3a-4a84-aaa6-e4998c6040dc",
+        "model": "gemini-4-hydrogen-medium"
+      },
+      "human_author": "tangweiyang <tangweiyang@didichuxing.com>"
+    }
+  }
+}
