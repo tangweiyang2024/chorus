@@ -17,6 +17,9 @@ import (
 // terminalContextKey stores the terminal address accepted by the HTTP server.
 type terminalContextKey struct{}
 
+// watchInstanceContextKey stores the per-process watch instance ID from the client.
+type watchInstanceContextKey struct{}
+
 // watchProgram holds the local terminal identity for one blocking request.
 // When Herdr is temporarily unreachable, the wait can discover its owner later.
 type watchProgram struct {
@@ -28,6 +31,9 @@ type watchProgram struct {
 
 // TerminalHeader identifies the claiming terminal on a loopback HTTP request.
 const TerminalHeader = "Chorus-Terminal"
+
+// WatchInstanceHeader identifies one blocking watch client across reconnects.
+const WatchInstanceHeader = "Chorus-Watch-Instance"
 
 // localTerminalAddress matches the IDs Herdr puts in HC_TERMINAL_ID. Its
 // address encoder maps a positive uint32 to t, a digit from 1 to 9, and up
@@ -62,8 +68,17 @@ func terminalRequest(next http.Handler) http.Handler {
 				req = req.WithContext(context.WithValue(req.Context(), terminalContextKey{}, values[0]))
 			}
 		}
+		if instance := req.Header.Get(WatchInstanceHeader); instance != "" && len(instance) <= 128 {
+			req = req.WithContext(context.WithValue(req.Context(), watchInstanceContextKey{}, instance))
+		}
 		next.ServeHTTP(w, req)
 	})
+}
+
+// requestWatchInstance reads the client's watch instance identifier, if any.
+func requestWatchInstance(ctx context.Context) string {
+	instance, _ := ctx.Value(watchInstanceContextKey{}).(string)
+	return instance
 }
 
 // requestTerminal reads the accepted claim. An absent address needs no bind.

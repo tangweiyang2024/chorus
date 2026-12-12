@@ -47,6 +47,9 @@ const (
 	defaultWatchWait = 24 * time.Hour
 	// maxReadWaitSec is the maximum wait_sec accepted by one watch request.
 	maxReadWaitSec = 600
+	// remoteReadWaitSec caps one watch request over remote/proxied connections
+	// so dropped proxy streams recover promptly.
+	remoteReadWaitSec = 45
 	// watchReconnectBackoff is the delay between reconnect attempts when a
 	// blocking "chorus watch" stream is interrupted by a daemon restart.
 	watchReconnectBackoff = 200 * time.Millisecond
@@ -349,6 +352,11 @@ func runWatch(args []string, out io.Writer) error {
 	watchCtx, stopOutputWatch := watchOutputContext(sigCtx, out)
 	defer stopOutputWatch()
 
+	watchInstance := fmt.Sprintf("%d-%d", os.Getpid(), time.Now().UnixNano())
+	readCap := maxReadWaitSec
+	if !chorus.IsLoopbackHost(parsedURL.Host) {
+		readCap = remoteReadWaitSec
+	}
 	deadline := time.Now().Add(wait)
 	var (
 		reconnectDeadline time.Time
@@ -362,12 +370,12 @@ func runWatch(args []string, out io.Writer) error {
 				return nil
 			}
 			chunkSec = max(1, int(remaining.Round(time.Second).Seconds()))
-			if chunkSec > maxReadWaitSec {
-				chunkSec = maxReadWaitSec
+			if chunkSec > readCap {
+				chunkSec = readCap
 			}
 		}
 
-		delivery, err := collectWatch(watchCtx, parsedURL, agent, from, chunkSec, limit, mentionsOnly)
+		delivery, err := collectWatch(watchCtx, parsedURL, agent, from, chunkSec, limit, mentionsOnly, watchInstance)
 		if watchCtx.Err() != nil {
 			return nil
 		}

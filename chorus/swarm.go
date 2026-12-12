@@ -57,9 +57,10 @@ type (
 	// activeWatch holds one read until it exits. An assigned terminal identifies
 	// the exact program whose end permits a replacement to read.
 	activeWatch struct {
-		program  *watchProgram
-		cancel   context.CancelCauseFunc
-		finished chan struct{}
+		program    *watchProgram
+		instanceID string
+		cancel     context.CancelCauseFunc
+		finished   chan struct{}
 	}
 
 	// unreadBatch holds the text of one read and the positions it reached.
@@ -378,17 +379,32 @@ var errWatchReplaced = fmt.Errorf("%w: another watch took over for this agent", 
 func (s *swarmHandle) acquireWatch(
 	ctx context.Context, agent string, program *watchProgram,
 ) (context.Context, func(), error) {
+	instanceID := requestWatchInstance(ctx)
 	for {
 		s.watchMu.Lock()
 		previous := s.watching[agent]
 		if previous == nil {
 			watchCtx, cancel := context.WithCancelCause(ctx)
-			current := &activeWatch{program: program, cancel: cancel, finished: make(chan struct{})}
+			current := &activeWatch{
+				program:    program,
+				instanceID: instanceID,
+				cancel:     cancel,
+				finished:   make(chan struct{}),
+			}
 			s.watching[agent] = current
 			s.watchMu.Unlock()
 			return watchCtx, func() { s.releaseWatch(agent, current) }, nil
 		}
 		s.watchMu.Unlock()
+		if instanceID != "" && previous.instanceID == instanceID {
+			previous.cancel(errWatchReplaced)
+			select {
+			case <-previous.finished:
+				continue
+			case <-ctx.Done():
+				return nil, nil, ctx.Err()
+			}
+		}
 		if program != nil && program.bound.Load() != nil {
 			retire := true
 			cause := errWatchReplaced

@@ -39,7 +39,7 @@ func TestTerminalClaimStaysOnLoopback(t *testing.T) {
 		return dialer.DialContext(ctx, network, server.Listener.Addr().String())
 	}}
 	defer route.CloseIdleConnections()
-	client := &http.Client{Transport: terminalClaimTransport{route}}
+	client := &http.Client{Transport: terminalClaimTransport{next: route}}
 	req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, server.URL+"/redirect", nil)
 	require.NoError(t, err)
 	response, err := client.Do(req)

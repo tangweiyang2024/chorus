@@ -43,13 +43,14 @@ func collectWatch(
 	agent, from string,
 	waitSec, limit int,
 	mentionsOnly bool,
+	watchInstance string,
 ) (*genwatch.OutcomeBranchDelivery, error) {
 	client := genwatchclient.NewClient(
 		baseURL.Scheme,
 		baseURL.Host,
 		watchCollectClient{&http.Client{
 			Timeout:   time.Duration(waitSec)*time.Second + watchRequestGrace,
-			Transport: terminalClaimTransport{http.DefaultTransport},
+			Transport: terminalClaimTransport{next: http.DefaultTransport, watchInstance: watchInstance},
 		}},
 		goahttp.RequestEncoder,
 		goahttp.ResponseDecoder,
@@ -84,7 +85,7 @@ func confirmWatch(ctx context.Context, baseURL *url.URL, payload *genwatch.Confi
 		baseURL.Host,
 		&http.Client{
 			Timeout:   watchRequestGrace,
-			Transport: terminalClaimTransport{http.DefaultTransport},
+			Transport: terminalClaimTransport{next: http.DefaultTransport},
 		},
 		goahttp.RequestEncoder,
 		goahttp.ResponseDecoder,
